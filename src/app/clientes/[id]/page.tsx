@@ -1,0 +1,194 @@
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/layout/app-shell";
+import { SectionCard } from "@/components/shared/section-card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { getClientBySlug, getMessages, getPosts } from "@/lib/data";
+import { formatCompactDate } from "@/lib/utils";
+
+export default async function ClientDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const [client, posts, messages] = await Promise.all([
+    getClientBySlug(id),
+    getPosts(),
+    getMessages(),
+  ]);
+
+  if (!client) {
+    notFound();
+  }
+
+  const clientPosts = posts.filter((item) => item.clientId === client.id);
+  const clientMessages = messages.filter((item) => item.clientId === client.id);
+
+  return (
+    <AppShell
+      title={client.businessName}
+      description="Vista consolidada del negocio con datos comerciales, sitio web, redes y operacion de contenido."
+      action={
+        <button className="rounded-full bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
+          Editar cliente
+        </button>
+      }
+    >
+      <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+        <SectionCard
+          title="Ficha comercial"
+          eyebrow="Cliente"
+          description={client.summary}
+        >
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
+              <p className="text-sm text-slate-400">Responsable</p>
+              <p className="mt-2 text-white">{client.owner}</p>
+            </div>
+            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
+              <p className="text-sm text-slate-400">Estado</p>
+              <div className="mt-3">
+                <StatusBadge tone={client.status === "Activo" ? "emerald" : "amber"}>
+                  {client.status}
+                </StatusBadge>
+              </div>
+            </div>
+            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
+              <p className="text-sm text-slate-400">Email</p>
+              <p className="mt-2 text-white">{client.email}</p>
+            </div>
+            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
+              <p className="text-sm text-slate-400">Telefono</p>
+              <p className="mt-2 text-white">{client.phone}</p>
+            </div>
+            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5 md:col-span-2">
+              <p className="text-sm text-slate-400">Direccion</p>
+              <p className="mt-2 text-white">{client.address}</p>
+            </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Sitio web y tecnologia"
+          eyebrow="Website"
+          description="Control visual de dominio, hosting y notas tecnicas."
+        >
+          <div className="grid gap-4 md:grid-cols-2">
+            {[
+              ["Dominio", client.website.domain],
+              ["URL produccion", client.website.productionUrl],
+              ["Repositorio", client.website.repositoryUrl],
+              ["Hosting", client.website.hosting],
+              ["Vence", client.website.renewalDate],
+              ["Stack", client.website.technology],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="rounded-[24px] border border-white/10 bg-white/5 p-5"
+              >
+                <p className="text-sm text-slate-400">{label}</p>
+                <p className="mt-2 break-all text-white">{value}</p>
+              </div>
+            ))}
+            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5 md:col-span-2">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm text-slate-400">Estado del sitio</p>
+                <StatusBadge
+                  tone={client.website.status === "Online" ? "emerald" : "amber"}
+                >
+                  {client.website.status}
+                </StatusBadge>
+              </div>
+              <p className="mt-3 text-slate-300">{client.website.notes}</p>
+            </div>
+          </div>
+        </SectionCard>
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[0.85fr_1.15fr]">
+        <SectionCard
+          title="Redes sociales"
+          eyebrow="Canales"
+          description="Botones listos para futuras integraciones OAuth con Meta y YouTube."
+        >
+          <div className="space-y-4">
+            {client.socialAccounts.map((account) => (
+              <div
+                key={account.platform}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-white/10 bg-white/5 p-5"
+              >
+                <div>
+                  <p className="font-semibold text-white">{account.platform}</p>
+                  <p className="text-sm text-slate-300">{account.handle}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <StatusBadge tone={account.status === "Conectada" ? "sky" : "amber"}>
+                    {account.status}
+                  </StatusBadge>
+                  <button className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-white">
+                    {account.status === "Conectada" ? "Revisar conexion" : "Conectar"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Publicaciones y mensajes"
+          eyebrow="Operacion"
+          description="Resumen del contenido y la conversacion del cliente."
+        >
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-4">
+              {clientPosts.map((post) => (
+                <div
+                  key={post.id}
+                  className="rounded-[24px] border border-white/10 bg-white/5 p-5"
+                >
+                  <p className="text-sm text-cyan-200">{post.socialNetwork}</p>
+                  <h3 className="mt-2 font-semibold text-white">{post.title}</h3>
+                  <p className="mt-2 text-sm text-slate-300">{post.copy}</p>
+                  <div className="mt-4 flex items-center justify-between gap-3">
+                    <p className="text-sm text-slate-400">
+                      {formatCompactDate(post.scheduledFor)}
+                    </p>
+                    <StatusBadge tone="slate">{post.status}</StatusBadge>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-4">
+              {clientMessages.map((message) => (
+                <div
+                  key={message.id}
+                  className="rounded-[24px] border border-white/10 bg-white/5 p-5"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-semibold text-white">{message.author}</p>
+                    <StatusBadge
+                      tone={
+                        message.status === "Pendiente"
+                          ? "amber"
+                          : message.status === "Respondido"
+                            ? "emerald"
+                            : "sky"
+                      }
+                    >
+                      {message.status}
+                    </StatusBadge>
+                  </div>
+                  <p className="mt-3 text-sm text-slate-300">{message.body}</p>
+                  <p className="mt-4 text-sm text-cyan-100">
+                    Sugerencia IA: {message.suggestedReply}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </SectionCard>
+      </section>
+    </AppShell>
+  );
+}

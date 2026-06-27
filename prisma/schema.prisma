@@ -1,0 +1,162 @@
+enum UserRole {
+  SUPER_ADMIN
+  CLIENT
+  COLLABORATOR
+}
+
+enum ClientStatus {
+  ACTIVO
+  PAUSADO
+}
+
+enum WebsiteStatus {
+  ONLINE
+  REQUIERE_ATENCION
+}
+
+enum SocialStatus {
+  CONECTADA
+  PENDIENTE
+}
+
+enum SocialPlatform {
+  FACEBOOK
+  INSTAGRAM
+  YOUTUBE
+  TIKTOK
+}
+
+enum PostStatus {
+  BORRADOR
+  PENDIENTE_APROBACION
+  PROGRAMADA
+  PUBLICADA
+  CANCELADA
+}
+
+enum MessageStatus {
+  PENDIENTE
+  RESPONDIDO
+  DERIVADO
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id             String        @id @default(cuid())
+  email          String        @unique
+  name           String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  organizationId String?
+  role           UserRole      @default(SUPER_ADMIN)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  users     User[]
+  clients   Client[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Client {
+  id             String          @id @default(cuid())
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  organizationId String
+  businessName   String
+  slug           String          @unique
+  owner          String
+  email          String
+  phone          String
+  industry       String
+  address        String
+  websiteUrl     String?
+  status         ClientStatus    @default(ACTIVO)
+  summary        String
+  logo           String
+  website        Website?
+  socialAccounts SocialAccount[]
+  posts          Post[]
+  messages       Message[]
+  aiAgent        AiAgent?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model Website {
+  id            String        @id @default(cuid())
+  client        Client        @relation(fields: [clientId], references: [id])
+  clientId      String        @unique
+  domain        String
+  productionUrl String
+  repositoryUrl String
+  hosting       String
+  renewalDate   DateTime
+  technology    String
+  status        WebsiteStatus @default(ONLINE)
+  notes         String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model SocialAccount {
+  id        String         @id @default(cuid())
+  client    Client         @relation(fields: [clientId], references: [id])
+  clientId  String
+  platform  SocialPlatform
+  handle    String
+  status    SocialStatus   @default(PENDIENTE)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model Post {
+  id          String         @id @default(cuid())
+  client      Client         @relation(fields: [clientId], references: [id])
+  clientId    String
+  network     SocialPlatform
+  title       String
+  content     String
+  status      PostStatus     @default(BORRADOR)
+  scheduledAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Message {
+  id             String         @id @default(cuid())
+  client         Client         @relation(fields: [clientId], references: [id])
+  clientId       String
+  network        SocialPlatform
+  author         String
+  body           String
+  status         MessageStatus  @default(PENDIENTE)
+  suggestedReply String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model AiAgent {
+  id                String   @id @default(cuid())
+  client            Client   @relation(fields: [clientId], references: [id])
+  clientId          String   @unique
+  name              String
+  tone              String?
+  schedule          String?
+  frequentAnswers   String?
+  services          String?
+  businessContext   String?
+  handoffCue        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
