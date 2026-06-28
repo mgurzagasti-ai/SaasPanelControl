@@ -5,8 +5,10 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { getDashboardData } from "@/lib/data";
 import { formatCompactDate } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardPage() {
-  const { activities, clients, dashboardMetrics, posts, tasks } =
+  const { activities, clients, dashboardMetrics, motoclubSummary, posts, tasks } =
     await getDashboardData();
 
   return (
@@ -79,6 +81,48 @@ export default async function DashboardPage() {
           </div>
         </SectionCard>
       </section>
+
+      {motoclubSummary ? (
+        <SectionCard
+          title="Sincronizacion Moto Club"
+          eyebrow="Live API"
+          description="Resumen real del contenido externo consumido desde la API documentada del sitio."
+        >
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            {[
+              ["Eventos", String(motoclubSummary.eventsCount)],
+              ["Eventos publicados", String(motoclubSummary.publishedEventsCount)],
+              ["Novedades", String(motoclubSummary.newsCount)],
+              ["Novedades publicadas", String(motoclubSummary.publishedNewsCount)],
+              ["Galeria", String(motoclubSummary.galleryCount)],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="rounded-[24px] border border-white/10 bg-white/5 p-5"
+              >
+                <p className="text-sm text-slate-400">{label}</p>
+                <p className="mt-2 text-2xl font-semibold text-white">{value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-[24px] border border-cyan-400/20 bg-cyan-400/5 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm text-cyan-100">Hero actual del sitio</p>
+                <h3 className="mt-1 text-lg font-semibold text-white">
+                  {motoclubSummary.siteContent.heroTitle}
+                </h3>
+                <p className="mt-2 text-sm text-slate-300">
+                  {motoclubSummary.siteContent.heroSubtitle}
+                </p>
+              </div>
+              <StatusBadge tone="sky">
+                Sync: {formatCompactDate(motoclubSummary.lastSyncAt)}
+              </StatusBadge>
+            </div>
+          </div>
+        </SectionCard>
+      ) : null}
 
       <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <SectionCard

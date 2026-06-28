@@ -7,6 +7,16 @@ import {
   posts as mockPosts,
   tasks,
 } from "@/lib/mock-data";
+import {
+  getMotoclubEvents,
+  getMotoclubGallery,
+  getMotoclubNews,
+  getMotoclubSiteContent,
+  type MotoclubEvent,
+  type MotoclubNewsItem,
+  type MotoclubSiteContent,
+  isMotoclubApiConfigured,
+} from "@/lib/motoclub-api";
 import { Client, Message, Post } from "@/types";
 
 const clientInclude = {
@@ -20,6 +30,7 @@ type DatabaseClient = Prisma.ClientGetPayload<{
 
 const shouldUseMockData =
   process.env.USE_MOCK_DATA !== "false" || !process.env.DATABASE_URL;
+const motoclubSlug = "motoclubjujuy";
 
 function mapPlatform(value: string): Post["socialNetwork"] {
   const dictionary: Record<string, Post["socialNetwork"]> = {
@@ -64,6 +75,48 @@ function mapMessageStatus(value: string): Message["status"] {
   };
 
   return dictionary[value] ?? "Pendiente";
+}
+
+function mapMotoclubEventStatus(event: MotoclubEvent): Post["status"] {
+  if (!event.published) {
+    return "Borrador";
+  }
+
+  return new Date(event.date).getTime() > Date.now() ? "Programada" : "Publicada";
+}
+
+function mapMotoclubNewsStatus(newsItem: MotoclubNewsItem): Post["status"] {
+  return newsItem.published ? "Publicada" : "Borrador";
+}
+
+function mapMotoclubEventToPost(event: MotoclubEvent): Post {
+  return {
+    id: `event-${event.id}`,
+    clientId: motoclubSlug,
+    clientName: "Moto Club Jujuy",
+    socialNetwork: "Facebook",
+    title: event.title,
+    copy: event.description,
+    scheduledFor: event.date,
+    status: mapMotoclubEventStatus(event),
+  };
+}
+
+function mapMotoclubNewsToPost(newsItem: MotoclubNewsItem): Post {
+  const fallbackDate = [newsItem.updatedAt, newsItem.createdAt].find(
+    (value) => value && !Number.isNaN(new Date(value).getTime()),
+  );
+
+  return {
+    id: `news-${newsItem.id}`,
+    clientId: motoclubSlug,
+    clientName: "Moto Club Jujuy",
+    socialNetwork: "Instagram",
+    title: newsItem.title,
+    copy: newsItem.summary || newsItem.content,
+    scheduledFor: fallbackDate ?? new Date().toISOString(),
+    status: mapMotoclubNewsStatus(newsItem),
+  };
 }
 
 function mapClient(client: DatabaseClient): Client {
@@ -155,6 +208,53 @@ async function getDbMessages() {
   }));
 }
 
+async function getMotoclubApiPosts() {
+  const [events, news] = await Promise.all([getMotoclubEvents(), getMotoclubNews()]);
+
+  return [...events.map(mapMotoclubEventToPost), ...news.map(mapMotoclubNewsToPost)].sort(
+    (left, right) =>
+      new Date(left.scheduledFor).getTime() - new Date(right.scheduledFor).getTime(),
+  );
+}
+
+type MotoclubContentSummary = {
+  siteContent: MotoclubSiteContent;
+  eventsCount: number;
+  publishedEventsCount: number;
+  newsCount: number;
+  publishedNewsCount: number;
+  galleryCount: number;
+  lastSyncAt: string;
+};
+
+export async function getMotoclubContentSummary(): Promise<MotoclubContentSummary | null> {
+  if (!isMotoclubApiConfigured()) {
+    return null;
+  }
+
+  try {
+    const [siteContent, events, news, gallery] = await Promise.all([
+      getMotoclubSiteContent(),
+      getMotoclubEvents(),
+      getMotoclubNews(),
+      getMotoclubGallery(),
+    ]);
+
+    return {
+      siteContent,
+      eventsCount: events.length,
+      publishedEventsCount: events.filter((event) => event.published).length,
+      newsCount: news.length,
+      publishedNewsCount: news.filter((item) => item.published).length,
+      galleryCount: gallery.length,
+      lastSyncAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    console.error("No se pudo leer la API de Moto Club:", error);
+    return null;
+  }
+}
+
 export async function getClients() {
   if (shouldUseMockData) {
     return mockClients;
@@ -169,6 +269,14 @@ export async function getClientBySlug(slug: string) {
 }
 
 export async function getPosts() {
+  if (isMotoclubApiConfigured()) {
+    try {
+      return await getMotoclubApiPosts();
+    } catch (error) {
+      console.error("No se pudo sincronizar el contenido de Moto Club:", error);
+    }
+  }
+
   if (shouldUseMockData) {
     return mockPosts;
   }
@@ -185,10 +293,11 @@ export async function getMessages() {
 }
 
 export async function getDashboardData() {
-  const [clients, posts, messages] = await Promise.all([
+  const [clients, posts, messages, motoclubSummary] = await Promise.all([
     getClients(),
     getPosts(),
     getMessages(),
+    getMotoclubContentSummary(),
   ]);
 
   const dashboardMetrics = [
@@ -231,5 +340,6 @@ export async function getDashboardData() {
     activities,
     tasks,
     dashboardMetrics,
+    motoclubSummary,
   };
 }

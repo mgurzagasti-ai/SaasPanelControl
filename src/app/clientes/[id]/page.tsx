@@ -2,8 +2,15 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { SectionCard } from "@/components/shared/section-card";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { getClientBySlug, getMessages, getPosts } from "@/lib/data";
+import {
+  getClientBySlug,
+  getMessages,
+  getMotoclubContentSummary,
+  getPosts,
+} from "@/lib/data";
 import { formatCompactDate } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 export default async function ClientDetailPage({
   params,
@@ -11,8 +18,9 @@ export default async function ClientDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [client, posts, messages] = await Promise.all([
+  const [client, motoclubSummary, posts, messages] = await Promise.all([
     getClientBySlug(id),
+    id === "motoclubjujuy" ? getMotoclubContentSummary() : Promise.resolve(null),
     getPosts(),
     getMessages(),
   ]);
@@ -104,6 +112,45 @@ export default async function ClientDetailPage({
           </div>
         </SectionCard>
       </section>
+
+      {motoclubSummary ? (
+        <SectionCard
+          title="Contenido actual del sitio"
+          eyebrow="Live API"
+          description="Resumen tomado en tiempo real desde la API de Moto Club Jujuy."
+        >
+          <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
+              <p className="text-sm text-slate-400">Hero principal</p>
+              <h3 className="mt-2 text-xl font-semibold text-white">
+                {motoclubSummary.siteContent.heroTitle}
+              </h3>
+              <p className="mt-2 text-slate-300">
+                {motoclubSummary.siteContent.heroSubtitle}
+              </p>
+              <p className="mt-4 text-sm text-cyan-100">
+                Contacto: {motoclubSummary.siteContent.contactText}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                ["Eventos", String(motoclubSummary.eventsCount)],
+                ["Noticias", String(motoclubSummary.newsCount)],
+                ["Galeria", String(motoclubSummary.galleryCount)],
+                ["Ultima sync", formatCompactDate(motoclubSummary.lastSyncAt)],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="rounded-[24px] border border-white/10 bg-white/5 p-5"
+                >
+                  <p className="text-sm text-slate-400">{label}</p>
+                  <p className="mt-2 text-white">{value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </SectionCard>
+      ) : null}
 
       <section className="grid gap-6 xl:grid-cols-[0.85fr_1.15fr]">
         <SectionCard
