@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { SectionCard } from "@/components/shared/section-card";
@@ -12,12 +13,35 @@ import { formatCompactDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+function DetailItem({
+  label,
+  value,
+  valueClassName = "text-white",
+}: {
+  label: string;
+  value: string;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="h-full min-h-28 rounded-[24px] border border-white/10 bg-white/5 p-5">
+      <p className="text-sm text-slate-400">{label}</p>
+      <p className={`mt-2 overflow-hidden break-words text-base leading-7 ${valueClassName}`}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
 export default async function ClientDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const status = typeof resolvedSearchParams?.status === "string" ? resolvedSearchParams.status : undefined;
   const [client, motoclubSummary, posts, messages] = await Promise.all([
     getClientBySlug(id),
     id === "motoclubjujuy" ? getMotoclubContentSummary() : Promise.resolve(null),
@@ -42,17 +66,44 @@ export default async function ClientDetailPage({
         </button>
       }
     >
+      {status === "created" ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-[32px] border border-emerald-300/20 bg-slate-950/95 p-7 shadow-[0_30px_120px_rgba(0,0,0,0.45)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-emerald-300/85">
+              Alta completa
+            </p>
+            <h2 className="mt-3 text-2xl font-semibold text-white">
+              Cliente guardado con exito
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              {client.businessName} ya fue creado en la base y esta listo para que completes el resto de la ficha cuando quieras.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href={`/clientes/${id}`}
+                className="rounded-full bg-emerald-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+              >
+                Seguir viendo cliente
+              </Link>
+              <Link
+                href="/clientes/nuevo"
+                className="rounded-full border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Crear otro
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
         <SectionCard
           title="Ficha comercial"
           eyebrow="Cliente"
           description={client.summary}
         >
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
-              <p className="text-sm text-slate-400">Responsable</p>
-              <p className="mt-2 text-white">{client.owner}</p>
-            </div>
+          <div className="grid auto-rows-fr gap-4 md:grid-cols-2">
+            <DetailItem label="Responsable" value={client.owner} />
             <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
               <p className="text-sm text-slate-400">Estado</p>
               <div className="mt-3">
@@ -61,18 +112,9 @@ export default async function ClientDetailPage({
                 </StatusBadge>
               </div>
             </div>
-            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
-              <p className="text-sm text-slate-400">Email</p>
-              <p className="mt-2 text-white">{client.email}</p>
-            </div>
-            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5">
-              <p className="text-sm text-slate-400">Telefono</p>
-              <p className="mt-2 text-white">{client.phone}</p>
-            </div>
-            <div className="rounded-[24px] border border-white/10 bg-white/5 p-5 md:col-span-2">
-              <p className="text-sm text-slate-400">Direccion</p>
-              <p className="mt-2 text-white">{client.address}</p>
-            </div>
+            <DetailItem label="Email" value={client.email} />
+            <DetailItem label="Telefono" value={client.phone} />
+            <DetailItem label="Direccion" value={client.address} />
           </div>
         </SectionCard>
 
@@ -81,7 +123,7 @@ export default async function ClientDetailPage({
           eyebrow="Website"
           description="Control visual de dominio, hosting y notas tecnicas."
         >
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid auto-rows-fr gap-4 md:grid-cols-2">
             {[
               ["Dominio", client.website.domain],
               ["URL produccion", client.website.productionUrl],
@@ -90,13 +132,7 @@ export default async function ClientDetailPage({
               ["Vence", client.website.renewalDate],
               ["Stack", client.website.technology],
             ].map(([label, value]) => (
-              <div
-                key={label}
-                className="rounded-[24px] border border-white/10 bg-white/5 p-5"
-              >
-                <p className="text-sm text-slate-400">{label}</p>
-                <p className="mt-2 break-all text-white">{value}</p>
-              </div>
+              <DetailItem key={label} label={label} value={value} />
             ))}
             <div className="rounded-[24px] border border-white/10 bg-white/5 p-5 md:col-span-2">
               <div className="flex items-center justify-between gap-3">

@@ -12,9 +12,12 @@ export default async function ClientsPage() {
       title="Gestion de clientes"
       description="Listado principal para revisar negocios, contactos, redes asociadas y estado operativo de cada cliente."
       action={
-        <button className="rounded-full border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+        <Link
+          href="/clientes/nuevo"
+          className="rounded-full border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+        >
           Crear cliente
-        </button>
+        </Link>
       }
     >
       <SectionCard

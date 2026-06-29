@@ -9,6 +9,7 @@ export default defineConfig({
     seed: "node prisma/seed.mjs",
   },
   datasource: {
-    url: process.env.DATABASE_URL ?? "",
+    // Prefer a direct connection for schema operations; fall back to the pooled URL.
+    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
   },
 });

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import { SectionCard } from "@/components/shared/section-card";
@@ -16,9 +17,12 @@ export default async function DashboardPage() {
       title="Dashboard operativo"
       description="Resumen central para administrar clientes, sitios web, redes sociales, publicaciones y conversaciones pendientes desde una sola vista."
       action={
-        <button className="rounded-full bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300">
+        <Link
+          href="/clientes/nuevo"
+          className="rounded-full bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
+        >
           Nuevo cliente
-        </button>
+        </Link>
       }
     >
       <section className="grid gap-4 xl:grid-cols-4">
